@@ -10,10 +10,12 @@ import pandas as pd
 import time
 import pandapower as pp
 from pandapower.auxiliary import _preserve_dtypes
+from pandapower.toolbox.element_selection import pp_elements
 from pandapower.topology import unsupplied_buses
 
 from simbench import sb_dir
 import simbench as sb
+from simbench.converter.csv_pp_converter import _create_conversion_net
 from simbench.networks.extract_simbench_grids_from_csv import (
     _get_extracted_csv_data_from_dict,
 )
@@ -367,7 +369,7 @@ def test_get_extracted_csv_data_from_dict(print_instead=False):
 
 
 def _net_for_testing():
-    net = pp.create_empty_network()
+    net = _create_conversion_net()
     pp.create_buses(net, 17, 10, name=["Bus %i" % i for i in range(17)])
     pp.create_buses(net, 2, 0.4, name=["Bus %i" % i for i in range(17, 19)])
     pp.create_switch(net, 0, 1, "b", closed=True)
@@ -594,7 +596,7 @@ def _test_net_validity(net, sb_code_params, shortened, input_path=None):
 
     if sb_code_params[1] != "complete_data":
         hv_subnets = sb.ensure_iterability(hv_subnet)
-        for elm in pp.pp_elements():
+        for elm in pp_elements():
             if "subnet" not in net[elm].columns or not bool(net[elm].shape[0]):
                 if elm in elms_with_subnet:
                     raise ValueError(
@@ -696,6 +698,16 @@ def test_aux_nodes_without_multiple_connected_branches():
         csv_data = sb.read_csv_data(sb.complete_data_path(scenario), sep=";")
         annwdb = aux_node_names_with_dupl_branches(csv_data)
         assert not len(annwdb)
+
+
+def test_load_lv_grid_with_line_types():
+    net = sb.get_simbench_net("1-LV-rural1--0-sw")
+
+    assert len(net.line) == 13
+    assert net.line["std_type"].notna().all()
+    assert net.line["type"].notna().all()
+    pp.runpp(net, numba=False)
+    assert net.converged
 
 
 def test_get_all_simbench_profiles():
