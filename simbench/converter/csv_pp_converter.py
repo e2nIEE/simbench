@@ -79,6 +79,21 @@ logger = logging.getLogger(__name__)
 __author__ = "smeinecke"
 
 
+def _create_conversion_net():
+    """Create a pandapower network with the tables used by the CSV converter."""
+    if hasattr(pp, "create_empty_network"):
+        return pp.create_empty_network()
+
+    from pandapower.results import empty_res_element
+
+    net = pp.pandapowerNet(name="", metadata=["cim"])
+    # The converter uses these optional columns to load line type data.
+    for column in ("std_type", "type"):
+        net.line[column] = pd.Series(dtype=pd.StringDtype())
+    empty_res_element(net, "bus")
+    return net
+
+
 def csv2pp(
     path,
     sep=";",
@@ -135,7 +150,7 @@ def csv_data2pp(csv_data, fill_bus_geo_by_generic_data=False):
     csv files."""
     # --- initializations
     csv_data = deepcopy(csv_data)
-    net = pp.create_empty_network()
+    net = _create_conversion_net()
 
     # --- extend pandapower net columns to store csv information that are unused in pandapower but
     # possible informative or helpful for reconversion
@@ -1103,7 +1118,7 @@ def _get_parameters_to_rename_and_multiply(drop_bus_geodata):
     """Returns a dict of tuples and a dict of dataframes where csv column names are assigned to
     pandapower columns names which differ."""
     # --- create dummy_net to get pp columns
-    dummy_net = pp.create_empty_network()
+    dummy_net = _create_conversion_net()
     _extend_pandapower_net_columns(dummy_net)
     _prepare_res_bus_table(dummy_net)
     for elm in ["dcline"]:

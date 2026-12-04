@@ -6,6 +6,7 @@ from io import StringIO
 import numpy as np
 import pandas as pd
 import pandapower as pp
+from pandapower.toolbox.element_selection import element_bus_tuples
 from copy import deepcopy
 
 import logging
@@ -916,7 +917,7 @@ def move_slack_gens_to_ext_grid(net):
 def ensure_bus_index_columns_as_int(net):
     """Ensures that all columns with bus indices, e.g. net.line.from_bus, have int as dtype."""
     ebts = set(
-        pp.element_bus_tuples(
+        element_bus_tuples(
             bus_elements=True, branch_elements=True, res_elements=False
         )
     )
